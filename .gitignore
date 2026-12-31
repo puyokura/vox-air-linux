@@ -10,6 +10,7 @@
 *.pt
 *.safetensors
 *.npy
+!/src/words/tags.npy
 *.npz
 *.index
 *.onnx
