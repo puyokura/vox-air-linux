@@ -34,7 +34,7 @@
     <h2 id="cable-title"></h2>
     <div id="cable-yes"><p>VRChatやDiscordの設定で、マイクに <b>CABLE Output</b> を選んでください。これで、変換後の声が相手に届きます。</p></div>
     <div id="cable-no"><p>変換後の声をVRChatやDiscordに送るには、無料の仮想マイク「VB-CABLE」が必要です。インストールしたら、PCを再起動してください。</p><p class="acts"><a class="button" href="https://vb-audio.com/Cable/" target="_blank" rel="noreferrer">VB-CABLEの配布ページを開く</a><button id="cable-again">もう一度探す</button></p></div>
-    <div id="cable-linux" hidden><p>Linux版では、VOX Air が仮想マイク「vox」を用意します。VRChatやDiscordの設定で、マイクに <b>Monitor of VOX_Air</b>（または <b>vox.monitor</b>）を選んでください。</p><p class="small">見つからないときは PipeWire の音声設定を確かめ、ターミナルで <code>pactl load-module module-null-sink sink_name=vox</code> を実行してから、もう一度探してください。</p><p class="acts"><button id="cable-again-linux">もう一度探す</button></p></div>
+    <div id="cable-linux" hidden><p>Linux版では、VOX Air が仮想マイク「VOX_Air_Mic」を用意します。VRChatやDiscordの設定で、マイクに <b>VOX_Air_Mic</b>（または <b>Monitor of VOX_Air</b>）を選んでください。</p><p class="small">見つからないときは PipeWire の音声設定を確かめ、VOX Air を起動し直してから、もう一度探してください。</p><p class="acts"><button id="cable-again-linux">もう一度探す</button></p></div>
     <p class="acts"><button id="setup-2" class="next">次へ</button><button id="setup-back" class="text">戻る</button></p>
   </div>
   <div class="step" id="step-try" hidden>

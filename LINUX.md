@@ -51,7 +51,7 @@ VOX_NO_BROWSER=1 ./start-linux.sh
   - Linux でネイティブの `libvvx.so` が無い場合、`VOX Air/app/light/voxlight/convert_torch.py` の PyTorch 実装に切り替わります。起動時のログに使用デバイス（CUDA または CPU）と精度が出ます。
   - `VOX_DEVICE=cpu` を設定すると CPU を強制できます。この環境（RTX 5060 Ti / CUDA 12.8）での実測では、`fast` は 1 ブロック 4800 サンプルあたり中央値 15.2ms（最大 16.7ms）、初回ロードは約13秒でした。CPU では1ブロックあたり約282msで、実時間には間に合いません。
 - 同梱の声の一覧・試聴・名前と高さの変更・声のファイル（ZIP）の追加
-- 仮想マイク `vox` の作成と削除（下記）
+- 仮想マイク `vox` / `vox_mic` の作成と削除（下記）
 - 英語モードと声の登録以外の既存の日本語モード機能
 
 ## Linux版で未対応の機能
@@ -65,16 +65,18 @@ Linux では Windows 用のネイティブライブラリ（`vja.dll` / `ven.dll
 
 ## 仮想マイク（PipeWire / PulseAudio）
 
-Linux では起動時に `pactl` で null sink を作成し、終了時に削除します。
+Linux では起動時に `pactl` で null sink と、そのモニターを通常のマイクとして使える remap source を作成し、終了時に削除します。
 
 ```text
 pactl load-module module-null-sink sink_name=vox sink_properties=device.description=VOX_Air
+pactl load-module module-remap-source master=vox.monitor source_name=vox_mic source_properties=device.description=VOX_Air_Mic
 ```
 
-- すでに同じ `vox` sink が残っている場合は、起動時に古いモジュールを外してから作り直します。終了時にモジュールを unload します。
+- すでに同じ `vox` sink や `vox_mic` source が残っている場合は、起動時に古いモジュールを外してから作り直します。終了時にモジュールを unload します。
 - `pactl` が無い、音声サーバーに接続できないなどの場合は、警告を出して仮想マイクなしで起動を続けます。
 - 仮想マイクを作らない場合は `VOX_VIRTUAL_MIC=0` を設定します。
-- 使い方: ブラウザーの「送り先」で `VOX_Air`（sink 名 `vox`）を選び、VRChat や Discord のマイク設定で `Monitor of VOX_Air`（または `vox.monitor`）を選びます。
+- 使い方: ブラウザーの「送り先」で `VOX_Air`（sink 名 `vox`）を選び、VRChat や Discord のマイク設定で `VOX_Air_Mic`（source 名 `vox_mic`）を選びます。モニターを直接選べるアプリでは `Monitor of VOX_Air` でも動作します。
+- VOX Air 自身のマイクは物理マイクのままにしてください。`VOX_Air_Mic` を VOX Air のマイクに選ぶと変換後の声を再入力するループになります。
 - 画面の自動検出は `CABLE Input` / `VB-Audio` に加えて `VOX_Air` / `vox` 系のラベルにも対応しています。Linux の初期設定画面では VB-CABLE ではなく PipeWire 向けの案内を表示します。
 
 ## 英語モード・登録パックの扱い

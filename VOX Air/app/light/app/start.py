@@ -32,7 +32,7 @@ def main():
             signal.signal(signal.SIGINT, stop)
             os.environ["VOX_VIRTUAL_MIC_MANAGED"] = "1"
             virtual = linux_audio.ensure()
-            if virtual is not None: print("仮想マイク（vox）を用意しました。", flush=True)
+            if virtual is not None: print("仮想マイク（vox / VOX_Air_Mic）を用意しました。", flush=True)
         except Exception:
             virtual = None
     try:
