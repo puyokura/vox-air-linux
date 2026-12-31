@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VOX Air</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 481.06 109.37" role="img" aria-label="VOX Air"><g transform="translate(0 4.685714285714292)"><path fill="currentColor" d="M0 0h13.76v56h-13.76zM18.06 22h13.76v56h-13.76zM36.12 44h13.76v56h-13.76z"/><path class="hot" d="M54.18 22h13.76v56h-13.76zM72.24 0h13.76v56h-13.76z"/><path fill="currentColor" d="M100.71 65.29V34.71Q100.71 24.14 105.43 16Q110.14 7.86 118.64 3.36Q127.14 -1.14 138.29 -1.14Q149.57 -1.14 158.07 3.36Q166.57 7.86 171.29 16Q176 24.14 176 34.71V65.29Q176 76 171.29 84.29Q166.57 92.57 158.07 97.07Q149.57 101.57 138.29 101.57Q127.14 101.57 118.64 97Q110.14 92.43 105.43 84.21Q100.71 76 100.71 65.29ZM155.86 66V34.57Q155.86 26.29 151.07 21.21Q146.29 16.14 138.29 16.14Q130.43 16.14 125.64 21.21Q120.86 26.29 120.86 34.57V66Q120.86 74.29 125.64 79.29Q130.43 84.29 138.29 84.29Q146.14 84.29 151 79.29Q155.86 74.29 155.86 66ZM186.14 98 213.86 50.43Q214.14 50 213.86 49.57L186.14 2L185.86 1.14Q185.86 0 187.43 0H205.57Q207 0 207.71 1.14L226.29 33.86Q226.71 34.71 227.14 33.86L245.71 1.14Q246.43 0 247.86 0H265.86Q266.86 0 267.29 0.57Q267.71 1.14 267.14 2L239.43 49.57Q239.29 50 239.43 50.43L267.14 98L267.43 98.86Q267.43 100 265.86 100H247.86Q246.43 100 245.71 98.86L227.14 66.29Q226.71 65.43 226.29 66.29L207.57 98.86Q206.86 100 205.43 100H187.43Q186.43 100 186 99.43Q185.57 98.86 186.14 98ZM368.43 98.57 364.14 84.57Q363.86 84 363.43 84H328.29Q327.86 84 327.57 84.57L323.43 98.57Q323 100 321.57 100H303.43Q302.57 100 302.14 99.5Q301.71 99 302 98L332.86 1.43Q333.29 0 334.71 0H357.14Q358.57 0 359 1.43L389.86 98Q390 98.29 390 98.71Q390 100 388.43 100H370.29Q368.86 100 368.43 98.57ZM333.29 68.43H358.43Q359.29 68.43 359 67.57L346.14 25.14Q346 24.57 345.71 24.64Q345.43 24.71 345.29 25.14L332.71 67.57Q332.57 68.43 333.29 68.43ZM399.71 7Q399.71 2 402.86 -1.14Q406 -4.29 411 -4.29Q416 -4.29 419.14 -1.14Q422.29 2 422.29 7Q422.29 11.86 419.07 15.07Q415.86 18.29 411 18.29Q406.14 18.29 402.93 15.07Q399.71 11.86 399.71 7ZM400.71 98.29V28.14Q400.71 27.43 401.21 26.93Q401.71 26.43 402.43 26.43H419.14Q419.86 26.43 420.36 26.93Q420.86 27.43 420.86 28.14V98.29Q420.86 99 420.36 99.5Q419.86 100 419.14 100H402.43Q401.71 100 401.21 99.5Q400.71 99 400.71 98.29ZM480.14 27.57Q481.29 28.14 481 29.71L478 46Q477.86 47.71 476 47Q473.86 46.29 471 46.29Q469.86 46.29 467.86 46.57Q462.71 47 459.14 50.36Q455.57 53.71 455.57 59.29V98.29Q455.57 99 455.07 99.5Q454.57 100 453.86 100H437.14Q436.43 100 435.93 99.5Q435.43 99 435.43 98.29V28.29Q435.43 27.57 435.93 27.07Q436.43 26.57 437.14 26.57H453.86Q454.57 26.57 455.07 27.07Q455.57 27.57 455.57 28.29V33.71Q455.57 34.14 455.86 34.29Q456.14 34.43 456.29 34.14Q462.14 25.57 472 25.57Q477.14 25.57 480.14 27.57Z"/></g></svg></h1>
+  <div id="mode-home"><fieldset id="mode">
+    <legend class="hide">話すことば</legend>
+    <label><input type="radio" name="mode" value="ja" checked><span>日本語モード</span></label>
+    <label><input type="radio" name="mode" value="en"><span>英語モード</span></label>
+  </fieldset></div>
+  <button id="to-settings">設定</button>
+</header>
+<p id="notice" role="alert" hidden></p>
+
+<section id="setup" hidden>
+  <div class="step" id="step-mic">
+    <h2>マイクに向かって、何か話してみてください</h2>
+    <button id="setup-mic-on" class="next">マイクを使う</button>
+    <div id="setup-mic-box" hidden>
+      <div class="meter"><i id="setup-level"></i></div>
+      <p id="setup-heard" role="status">まだ聞こえていません。バーが動かないときは、別のマイクを選んでください。</p>
+      <label for="setup-mic">マイク</label><select id="setup-mic"></select>
+    </div>
+    <p class="acts"><button id="setup-1" class="next" disabled>次へ</button></p>
+  </div>
+  <div class="step" id="step-out" hidden>
+    <h2 id="cable-title"></h2>
+    <div id="cable-yes"><p>VRChatやDiscordの設定で、マイクに <b>CABLE Output</b> を選んでください。これで、変換後の声が相手に届きます。</p></div>
+    <div id="cable-no"><p>変換後の声をVRChatやDiscordに送るには、無料の仮想マイク「VB-CABLE」が必要です。インストールしたら、PCを再起動してください。</p><p class="acts"><a class="button" href="https://vb-audio.com/Cable/" target="_blank" rel="noreferrer">VB-CABLEの配布ページを開く</a><button id="cable-again">もう一度探す</button></p></div>
+    <div id="cable-linux" hidden><p>Linux版では、VOX Air が仮想マイク「vox」を用意します。VRChatやDiscordの設定で、マイクに <b>Monitor of VOX_Air</b>（または <b>vox.monitor</b>）を選んでください。</p><p class="small">見つからないときは PipeWire の音声設定を確かめ、ターミナルで <code>pactl load-module module-null-sink sink_name=vox</code> を実行してから、もう一度探してください。</p><p class="acts"><button id="cable-again-linux">もう一度探す</button></p></div>
+    <p class="acts"><button id="setup-2" class="next">次へ</button><button id="setup-back" class="text">戻る</button></p>
+  </div>
+  <div class="step" id="step-try" hidden>
+   <div id="try-none" hidden>
+    <h2>使いたい声を追加してください</h2>
+    <p>声のファイル（ZIP）を選びます。声は、あとで設定から登録することもできます。</p>
+    <p class="acts"><button class="add-voice next">声を追加する</button><button id="setup-later" class="text">あとで追加する</button></p>
+   </div>
+   <div id="try-some">
+    <h2>変換後の声を聞いてみましょう</h2>
+    <p>ボタンを押して4秒間話すと、変換後の声が流れます。イヤホンか、ふだん使っているスピーカーで聞けます。</p>
+    <p class="acts"><button id="try" class="next">4秒間話してみる</button><span id="try-note" role="status"></span></p>
+    <div class="acts"><button id="try-low">もう少し低く</button><button id="try-high">もう少し高く</button><button id="try-again" hidden>もう一度聞く</button></div>
+    <p class="acts"><button id="setup-3">この設定で使う</button></p>
+   </div>
+  </div>
+</section>
+
+<section id="home">
+  <div id="path">
+    <canvas id="tape" aria-hidden="true"></canvas>
+    <button id="route" aria-label="マイク、声、送り先を変更する"></button>
+    <div id="bar-home"><div id="bar">
+      <button id="start">話しはじめる</button>
+      <b id="doing" role="status" hidden></b>
+      <button id="mute" aria-pressed="false" hidden>ミュート</button>
+      <button id="stop" hidden>止める</button>
+    </div></div>
+  </div>
+  <p id="no-voice" hidden>声がまだありません。声のファイル（ZIP）を追加するか、設定で新しい声を登録すると、話せるようになります。 <button class="add-voice">声を追加する</button></p>
+  <p id="hint" hidden><span id="hint-text"></span> <button id="hint-go" class="text">設定を開く</button></p>
+  <div id="talk">
+    <div id="get" hidden>
+      <h2 id="get-title"></h2>
+      <p id="get-text"></p>
+      <progress id="get-bar" max="1" value="0" hidden></progress>
+      <p class="small" id="get-note" role="status"></p>
+      <p class="acts"><button id="get-start" class="next"></button><button id="get-stop" hidden>いったん止める</button><button id="get-close" class="text">閉じる</button></p>
+    </div>
+    <p id="talk-empty"></p>
+    <div id="lines" role="log" aria-live="off" hidden></div>
+  </div>
+  <div id="tools">
+    <button id="they-start" hidden>相手の英語に字幕をつける</button>
+    <button id="hush" hidden>英語の読み上げを止める</button>
+    <button id="small" hidden>小さいウィンドウで手前に表示</button>
+    <button id="pick" class="next" hidden></button>
+  </div>
+</section>
+
+<section id="settings" hidden>
+  <div class="top"><h2>設定</h2><button id="to-home" class="next">戻る</button></div>
+  <p id="linux-note" class="small" hidden>Linux版では、英語モードと新しい声の登録は使えません。日本語モードと、追加済みの声は使えます。</p>
+  <div class="set"><label for="mic">マイク</label><div><select id="mic"></select></div><p></p></div>
+  <div class="set"><label for="voice">声</label><div><select id="voice"></select><div class="pitch"><button id="key-down">低く</button><output id="key-text"></output><button id="key-up">高く</button><button id="key-auto" class="text">自動に戻す</button></div></div><p></p></div>
+  <div class="set"><label for="speaker">送り先</label><div><select id="speaker"></select><label class="tick"><input type="checkbox" id="monitor"> 自分でも聞く</label></div><p id="cable-hint">VRChatやDiscordで使うときは、CABLE Input を選びます。</p></div>
+  <div class="set"><label for="gate">話していないときの雑音</label><div><input id="gate" type="range" min="0" max="80" step="1" value="0"><button id="gate-auto">3秒で自動調整</button></div><p><span id="gate-text"></span> <span id="gate-note" role="status"></span></p></div>
+  <div class="set"><label for="timing">声の遅れ</label><div><select id="timing"><option value="fast">短く</option><option value="instant">いちばん短く</option><option value="steady">安定を優先</option></select></div><p>音が途切れるときは「安定を優先」にします。「いちばん短く」は速いGPU向けです。</p></div>
+  <details><summary>音の詳細設定</summary>
+  <div class="set"><label for="sound">雑音の処理</label><div><select id="sound"><option value="clean">雑音を消して、なめらかに</option><option value="smoother">なめらかに・強</option><option value="smooth">なめらかに・弱</option><option value="plain">何もしない</option></select></div><p>マイクに入る生活音を消してから変換します。</p></div>
+  <div class="set"><label for="loudness">声の大きさ</label><div><select id="loudness"><option value="0.8">話し方に合わせる</option><option value="1">話し方に合わせる・強</option><option value="0.5">話し方に合わせる・弱</option><option value="0">いつも同じ</option></select><button id="usual">ふだんの声の大きさを測り直す</button></div><p>小さな声は小さく、大きな声は大きく届きます。</p></div>
+  <div class="set"><label for="lively">抑揚</label><div><select id="lively"><option value="1">そのまま</option><option value="1.2">少し豊かに</option><option value="1.4">豊かに</option></select></div><p>声の上がり下がりを大きくします。</p></div>
+  <div class="set"><label for="taps">拍手・タイピングの音</label><div><select id="taps"><option value="">出さない</option><option value="-8">小さめに出す</option><option value="0">そのまま出す</option><option value="6">大きめに出す</option></select></div><p>マイクの音は通さず、似た音を作って鳴らします。</p></div>
+  <div class="set"><label for="breath">息の音と「サ行」</label><div><select id="breath"><option value="1">抑える</option><option value="0">そのまま</option></select></div><p>マイクに近いときの、強い息の音を抑えます。</p></div>
+  <dl id="numbers"></dl>
+  </details>
+  <h3>英語モード</h3>
+  <div class="set"><label for="chatbox">VRChatの頭上の英語</label><div><label class="tick"><input type="checkbox" id="chatbox" checked> 表示する</label></div><p>VRChatのアクションメニューで Options、OSC の順に開き、Enabled をオンにします。</p></div>
+  <div class="set" id="f9" hidden><span>VRChat中の操作</span><div>F9で日本語モードと英語モードを切り替え、Ctrl+F9で英語の読み上げを止めます。</div><p></p></div>
+  <div id="names"><h3>名前の登録</h3><p>友だちの名前やワールド名を登録しておくと、聞き間違いやつづりの間違いを減らせます。</p>
+  <form id="names-form">
+    <div class="names-row head" aria-hidden="true"><span>日本語</span><span>読み</span><span>英語</span></div>
+    <div id="names-list"></div>
+    <p class="acts"><button type="button" id="names-add">行を追加</button><span id="names-note" class="small" role="status"></span></p>
+  </form>
+  </div>
+  <h3>声の管理</h3>
+<div id="job" aria-live="polite" hidden>
+  <p><b id="job-name"></b> <span id="job-title"></span></p>
+  <progress id="job-bar" max="1" value="0"></progress>
+  <p class="small"><span id="job-step"></span> <span id="job-text"></span></p>
+  <p id="job-error" class="bad" hidden></p>
+  <p class="acts"><button id="job-resume" hidden>続きから再開</button><button id="job-stop">いったん止める</button><button id="job-discard" class="text">やめて消す</button></p>
+</div>
+
+  <div id="voice-list"></div>
+  <p class="acts"><button id="add">新しい声を登録する</button><button class="add-voice">声のファイル（ZIP）を追加する</button><input type="file" id="voice-zip" accept=".zip,application/zip" class="hide" tabindex="-1" aria-hidden="true"></p>
+  <div id="maker" hidden>
+    <h2 id="maker-title"></h2>
+    <div class="page" id="page-no"><p id="no-text"></p></div>
+    <div class="page" id="page-pack">
+      <p>登録には「声の登録パック」（無料）が必要です。VOX Airと同じBOOTHのページからダウンロードして、そのZIPを選んでください。展開はしなくて大丈夫です。</p>
+      <p class="acts"><button id="pack-pick" class="next">声の登録パックのZIPを選ぶ</button><span id="pack-note" role="status"></span></p>
+    </div>
+    <div class="page" id="page-data">
+      <p id="data-text"></p>
+      <progress id="data-bar" max="1" value="0" hidden></progress>
+      <p class="small" id="data-note" role="status"></p>
+      <p class="acts"><button id="data-start" class="next"></button><button id="data-stop" hidden>いったん止める</button></p>
+    </div>
+    <div class="page" id="page-voice">
+      <p>1人だけが話している音声を用意します。20秒あれば登録できます。雑音やBGMがなく、2分以上あると、もっと似ます。</p>
+      <p class="acts"><label class="button">音声ファイルを選ぶ<input type="file" id="voice-file" accept="audio/*,video/mp4,video/webm" class="hide"></label><button id="voice-record">ここで録音する</button></p>
+      <p class="small" id="voice-record-text" role="status"></p>
+      <audio id="voice-audio" controls hidden></audio>
+      <ul id="voice-result"></ul>
+      <label class="tick"><input type="checkbox" id="consent"> 自分の声、または本人から許可を得た声です</label>
+      <p class="acts"><button id="to-make" class="next" disabled>次へ</button></p>
+    </div>
+    <form class="page" id="page-make" hidden>
+      <label for="name">声の名前</label>
+      <input id="name" maxlength="40" required placeholder="自分の声">
+      <p id="grow-text" hidden></p>
+      <p id="make-text"></p>
+      <p id="need-note" class="bad" role="status"></p>
+      <p class="acts"><button class="next">登録を始める</button><button type="button" id="back-voice" class="text">戻る</button></p>
+    </form>
+    <p class="acts"><button id="maker-close" class="text">閉じる</button></p>
+  </div>
+  <p class="acts"><button id="setup-redo">初期設定をやり直す</button></p>
+  <p class="small">VOX Air <span id="version"></span>　<span id="gpu"></span></p>
+  <p class="small">音声はこのPCの外に出ません。会話も保存しません。他人の声を無断で使ったり、なりすましに使ったりしないでください。</p>
+</section>
+<audio id="player" hidden></audio>
+<script src="breath.js"></script>
+<script src="live.js"></script>
+<script src="tape.js"></script>
+<script src="app.js"></script>
+<script src="english.js"></script>
+<script src="pitch.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>

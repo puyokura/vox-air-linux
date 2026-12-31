@@ -1,0 +1,30 @@
+{
+ "base": "https://github.com/heynegix/vox-air/releases/download/english-1/",
+ "files": [
+  {
+   "name": "hear-ja.gguf",
+   "size": 360813344,
+   "sha256": "fe234ae245c963b980c11db1a4f77bac202442d73224baa2846b5e2748f1a820"
+  },
+  {
+   "name": "hear-en.gguf",
+   "size": 538989568,
+   "sha256": "d6b8b36f9aca6a751779d064a29f6583f3e82c0c15646904383c8436a25c1489"
+  },
+  {
+   "name": "mind.gguf",
+   "size": 931183168,
+   "sha256": "d8f6f1116410bd0477382c3f38c87704f30ee0f5d120461a615976183e52b859"
+  },
+  {
+   "name": "say.gguf",
+   "size": 163728096,
+   "sha256": "597926de84f5550e1526ce0abde4e496209d464afc9274d8603d14f3c04d1f67"
+  },
+  {
+   "name": "say-voice.gguf",
+   "size": 522560,
+   "sha256": "c2f44076dfb8f9c098a85d634f6d6b46b038f80e3afdf695ff3b90f6d9ef473f"
+  }
+ ]
+}

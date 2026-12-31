@@ -19,3 +19,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env*
+
+# VOX Air 0.2 Linux port: Windows runtime, DLLs and large models are not published
+/voxair-maker/
+/VOX Air/app/python/
+/VOX Air/app/light/lib/
+/VOX Air/app/light/app/models/
+/VOX Air/app/light/app/voices/
