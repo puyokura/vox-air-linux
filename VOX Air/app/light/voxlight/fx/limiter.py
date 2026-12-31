@@ -2,6 +2,7 @@
 import math
 
 import numpy as np
+from scipy.ndimage import minimum_filter1d
 from scipy.signal import lfilter
 
 
@@ -45,9 +46,13 @@ class LookaheadLimiter:
         peak = np.maximum(np.abs(full).astype(np.float64), 1e-12)
         g_req = np.minimum(1.0, self.ceiling / peak)
         # Forward-looking sliding minimum over [i, i + L] for i in 0..n-1.
-        g_min = np.ones(n, dtype=np.float64)
-        for k in range(self.lookahead + 1):
-            np.minimum(g_min, g_req[k:k + n], out=g_min)
+        L = self.lookahead
+        if L % 2 == 0:
+            g_min = minimum_filter1d(g_req, size=L + 1, mode="nearest")[L // 2:L // 2 + n]
+        else:
+            g_min = np.ones(n, dtype=np.float64)
+            for k in range(L + 1):
+                np.minimum(g_min, g_req[k:k + n], out=g_min)
         # One-pole release smoother (lags on recovery; instant attack via min).
         s, self._zi = lfilter(self._b, self._a_coef, g_min, zi=self._zi)
         g = np.minimum(g_min, s)

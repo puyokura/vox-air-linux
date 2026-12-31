@@ -16,11 +16,11 @@
 ## 必要なもの
 
 - Linux x86_64
-- `uv`（Python 3.12 の取得と仮想環境の作成に使います）
+- `uv`、または `curl` / `wget`（`uv` が無い場合はセットアップが `.tools/` へ自動取得します）
 - `pactl`（PipeWire または PulseAudio の仮想マイク機能を使う場合。無くても起動できます）
 - Web Audio の `AudioContext`、`AudioWorklet`、`navigator.mediaDevices`、`setSinkId` に対応したブラウザー
   - Chrome / Chromium 系を推奨します。Firefox は `setSinkId` に対応しないため、送り先の切り替えに制限があります。
-- NVIDIA GPU は任意です。CUDA 12.8 対応の PyTorch を導入し、CUDA が使えれば GPU、使えなければ CPU で動作します。
+- NVIDIA GPU は任意です。`setup-linux.sh` がGPUの世代に合わせて CUDA 12.8 / 12.6 版を選び、NVIDIA GPUが無ければCPU版を入れます。実行時にCUDAが使えなければCPUへ切り替わります。
 
 ## セットアップと起動
 
@@ -31,7 +31,7 @@
 ./start-linux.sh
 ```
 
-`setup-linux.sh` はリポジトリ内の `.venv/` に Python 3.12 の仮想環境を作り、`uv` で依存パッケージを導入します。
+`setup-linux.sh` はリポジトリ内の `.venv/` に Python 3.12 の仮想環境を作り、`uv` で依存パッケージを導入します。`uv` が無い環境では `.tools/uv` へ自動取得します。
 Python の取得先とキャッシュは `.tools/` に置きます（`.venv/` と `.tools/` は `.gitignore` 済みです）。
 `start-linux.sh` は環境が未準備なら `setup-linux.sh` を自動で実行してから、`VOX Air/app/light/app/start.py` を起動します。
 
@@ -43,13 +43,16 @@ VOX_NO_BROWSER=1 ./start-linux.sh
 
 サーバーは `127.0.0.1` だけで待ち受けます。`Ctrl+C` または `SIGTERM` で終了します。
 
+サーバー起動後、既定の声と音声変換の準備をバックグラウンドで行います。画面を開いている間に準備が進み、準備後に「話しはじめる」を押すと待ち時間が短くなります。`VOX_PRELOAD=0` で無効にできます。
+
 ## 動く機能
 
 - 日本語モードのライブ音声変換（同梱の `ears.safetensors`・`pitch.safetensors` と声フォルダを使用）
   - 同梱の声 `384048b4e25f`（標準）で動作を確認しています。
   - `steady` / `fast` / `instant` の3つの「声の遅れ」を選べます。
   - Linux でネイティブの `libvvx.so` が無い場合、`VOX Air/app/light/voxlight/convert_torch.py` の PyTorch 実装に切り替わります。起動時のログに使用デバイス（CUDA または CPU）と精度が出ます。
-  - `VOX_DEVICE=cpu` を設定すると CPU を強制できます。この環境（RTX 5060 Ti / CUDA 12.8）での実測では、`fast` は 1 ブロック 4800 サンプルあたり中央値 15.2ms（最大 16.7ms）、初回ロードは約13秒でした。CPU では1ブロックあたり約282msで、実時間には間に合いません。
+  - `VOX_DEVICE=cpu` を設定すると CPU を強制できます。この環境（RTX 5060 Ti / CUDA 12.8）での実測では、`fast` は 1 ブロック 4800 サンプルあたり中央値 約14ms、`instant` 約12ms、`steady` 約16msです。CPU では1ブロックあたり約280〜420msで、実時間には間に合いません。
+  - GPU処理の待ち合わせを減らし、モデル読み込みを並列化しました。起動後は既定の声をバックグラウンドで準備します。
 - 同梱の声の一覧・試聴・名前と高さの変更・声のファイル（ZIP）の追加
 - 仮想マイク `vox` / `vox_mic` の作成と削除（下記）
 - 英語モードと声の登録以外の既存の日本語モード機能
@@ -83,6 +86,21 @@ pactl load-module module-remap-source master=vox.monitor source_name=vox_mic sou
 
 - 英語モードのデータはダウンロードしません。`/api/state` の `english` は `linux: true`、`have: false`、`note` に未対応メッセージを返します。
 - 声の登録パック（`voxair-maker/` を含む ZIP）は `/api/voices` でも受け付けず、未対応メッセージを返します。
+
+## 環境変数
+
+| 環境変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `VOX_DEVICE` | `auto` | `cpu` でCPUを強制、`cuda` でCUDAを要求。未指定はCUDAがあれば使用 |
+| `VOX_VIRTUAL_MIC` | `1` | `0` で仮想マイク `vox` / `vox_mic` を作らない |
+| `VOX_PRELOAD` | `1` | `0` で起動時のバックグラウンド準備を行わない |
+| `VOX_NO_BROWSER` | 未設定 | `1` でブラウザーを開かない（`--headless` と同じ） |
+| `VOX_HOST` | 未設定 | 追加で許可するホスト名。ローカル以外から開く試験用 |
+| `VOX_BACKEND` | `vulkan` | Windows版のネイティブ推論バックエンド。LinuxのPyTorch版では未使用 |
+| `VOX_MODELS` | `models` | モデルフォルダのパス |
+| `VOX_LIB` | `lib` | ネイティブライブラリのフォルダ |
+| `VOX_MAKER` / `VOX_MAKER_DATA` | 隣接フォルダ | 声の登録用。Linux版では未対応 |
+| `PYTORCH_CUDA_ALLOC_CONF` | `expandable_segments:True` | `start-linux.sh` が未設定時に設定するCUDAアロケータ設定 |
 
 ## ライセンス
 

@@ -10,18 +10,18 @@ from .quiet import frame_db, ramp
 
 WIN, HOP = 960, 240  # 20 ms windows, 5 ms steps
 DELAY = WIN - HOP
-_W = np.sqrt(np.hanning(WIN + 1)[:-1])
+_W = np.sqrt(np.hanning(WIN + 1)[:-1]).astype(np.float32)
 _NORM = WIN / HOP / 2  # sum of squared windows
 
 
 def frames(x):
     n = (len(x) - WIN) // HOP + 1
-    return np.fft.rfft(x[np.arange(n)[:, None] * HOP + np.arange(WIN)] * _W, axis=1)
+    return np.fft.rfft(np.asarray(x, dtype=np.float32)[np.arange(n)[:, None] * HOP + _WIN_IX] * _W, axis=1)
 
 
 def noise_print(x):
     """Mean power spectrum of model output for silence, smoothed over neighbouring bins."""
-    p = np.mean(np.abs(frames(np.asarray(x, dtype=np.float64))) ** 2, 0)
+    p = np.mean(np.abs(frames(np.asarray(x, dtype=np.float32))) ** 2, 0)
     return np.convolve(np.pad(p, 2, mode="edge"), np.ones(5) / 5, "valid")
 
 
@@ -29,11 +29,11 @@ class ModelDenoiser:
     # The hiss for digital silence is about 15 dB louder than the hiss between real words, hence the
     # small strength. More removal costs likeness to the target voice.
     def __init__(self, noise, strength=.07, floor_db=-12.0):
-        self.noise = np.asarray(noise) * strength + 1e-12
+        self.noise = (np.asarray(noise, dtype=np.float32) * strength + 1e-12).astype(np.float32)
         self.floor = 10 ** (floor_db / 20)
-        self.tail = np.zeros(WIN - HOP)
-        self.ola = np.zeros(WIN - HOP)
-        self.prev = np.zeros(WIN // 2 + 1)
+        self.tail = np.zeros(WIN - HOP, dtype=np.float32)
+        self.ola = np.zeros(WIN - HOP, dtype=np.float32)
+        self.prev = np.zeros(WIN // 2 + 1, dtype=np.float32)
 
     def process(self, block, ahead=None):
         """With `ahead` (DELAY samples or more, in 5 ms steps, that follow the block) the output is not
@@ -41,7 +41,7 @@ class ModelDenoiser:
         n = len(block)
         if n % HOP or (ahead is not None and (len(ahead) % HOP or len(ahead) < DELAY)):
             raise ValueError("block must be a multiple of 5 ms")
-        x = np.concatenate([self.tail, np.asarray(block, dtype=np.float64)])
+        x = np.concatenate([self.tail, np.asarray(block, dtype=np.float32)])
         self.tail = x[-(WIN - HOP):]
         if ahead is not None:
             y, _ = self._run(np.concatenate([x, ahead]), n // HOP)
@@ -67,7 +67,7 @@ class ModelDenoiser:
             if i == final - 1:
                 self.prev = prev
         y = np.fft.irfft(spec * gain, WIN, axis=1) * _W / _NORM
-        out = np.zeros(len(x))
+        out = np.zeros(len(x), dtype=np.float32)
         for i, seg in enumerate(y):
             out[i * HOP:i * HOP + WIN] += seg
         return out, gain
@@ -104,6 +104,9 @@ class OutputGate:
         g = ramp(self.last, gains)
         self.last = gains[-1]
         return (block * g).astype(np.float32)
+
+
+_WIN_IX = np.arange(WIN)
 
 
 class NoiseGate:

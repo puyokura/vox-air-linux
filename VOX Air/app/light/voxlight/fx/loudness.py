@@ -22,7 +22,7 @@ class Loudness:
         self.line = np.full(delay_ms // 10, -120.0)
         self.floor = collections.deque([-85.0] * 20, maxlen=1200)
         self.usual, self.heard = usual, 0 if usual is None else 500
-        self.power = None  # smoothed microphone and output power
+        self.p_len = self.p_out = None  # smoothed microphone and output power
         self.gain = 0.0
         self.last = 10 ** (base_db / 20)
 
@@ -43,13 +43,16 @@ class Loudness:
         speech = np.percentile(self.floor, 5) + 9
         gains = np.empty(n)
         for i in range(n):
-            if mic[i] > speech and mic[i] > -78 and out[i] > -50:
-                p = np.array([10 ** (mic[i] / 10), 10 ** (out[i] / 10)])
+            m = float(mic[i]); o = float(out[i])
+            if m > speech and m > -78 and o > -50:
+                p0, p1 = 10 ** (m / 10), 10 ** (o / 10)
                 # Rises are followed within a syllable, falls slowly: soft sounds inside a word keep their level.
-                if self.power is None:
-                    self.power = p
-                self.power += (p - self.power) * (.25 if p[0] > self.power[0] else .04)
-                amp = float(10 * np.log10(self.power[1] / self.power[0]))
+                if self.p_len is None:
+                    self.p_len, self.p_out = p0, p1
+                k = .25 if p0 > self.p_len else .04
+                self.p_len += (p0 - self.p_len) * k
+                self.p_out += (p1 - self.p_out) * k
+                amp = float(10 * np.log10(self.p_out / self.p_len))
                 if self.usual is None:
                     self.usual = amp
                 self.heard += 1

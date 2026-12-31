@@ -117,6 +117,24 @@ def fill(f0):
     return np.interp(k, k[on], f0[on])
 
 
+def fill_torch(f0):
+    """fill() on a tensor, without copying the pitch through the CPU."""
+    n = f0.numel()
+    if n == 0:
+        return f0
+    idx = torch.arange(n, device=f0.device)
+    on = f0 > 0
+    prev = torch.where(on, idx, torch.full_like(idx, -1)).cummax(0).values
+    nxt = torch.where(on, idx, torch.full_like(idx, n)).flip(0).cummin(0).values.flip(0)
+    p, q = prev.clamp_min(0), nxt.clamp_max(n - 1)
+    fp, fn = f0[p], f0[q]
+    w = (idx.to(f0.dtype) - prev.to(f0.dtype)) / (nxt - prev).clamp_min(1).to(f0.dtype)
+    val = fp + (fn - fp) * torch.where(prev < 0, torch.zeros_like(w), w)
+    val = torch.where(prev < 0, fn, val)
+    val = torch.where(nxt >= n, fp, val)
+    return val
+
+
 class Hubert:
     """Content features from the bundled `ears.safetensors` checkpoint."""
 
@@ -124,8 +142,8 @@ class Hubert:
         import transformers
         transformers.logging.set_verbosity_error()
         config = transformers.HubertConfig(**HUBERT_CONFIG)
-        m = transformers.HubertModel(config)
         from safetensors.torch import load_file
+        from transformers import HubertModel
         state = load_file(str(file))
         # Older checkpoints name the two halves of the weight norm differently.
         state = {
@@ -133,15 +151,30 @@ class Hubert:
              .replace("parametrizations.weight.original1", "weight_v"): v
             for k, v in state.items()
         }
-        names = set(m.state_dict())
-        if any("parametrizations" in n for n in names):
-            state = {
-                k.replace("weight_g", "parametrizations.weight.original0")
-                 .replace("weight_v", "parametrizations.weight.original1")
-                if "pos_conv" in k else k: v
-                for k, v in state.items()
-            }
-        lost = m.load_state_dict(state, strict=False).missing_keys
+        try:
+            with torch.device("meta"):
+                m = HubertModel(config)
+            names = set(m.state_dict())
+            if any("parametrizations" in n for n in names):
+                state = {
+                    k.replace("weight_g", "parametrizations.weight.original0")
+                     .replace("weight_v", "parametrizations.weight.original1")
+                    if "pos_conv" in k else k: v
+                    for k, v in state.items()
+                }
+            lost = m.load_state_dict(state, strict=False, assign=True).missing_keys
+            if any(p.is_meta for p in m.parameters()) or any(b.is_meta for b in m.buffers()):
+                raise RuntimeError("meta tensors left after loading")
+        except Exception:
+            m = HubertModel(config)
+            if any("parametrizations" in n for n in m.state_dict()):
+                state = {
+                    k.replace("weight_g", "parametrizations.weight.original0")
+                     .replace("weight_v", "parametrizations.weight.original1")
+                    if "pos_conv" in k else k: v
+                    for k, v in state.items()
+                }
+            lost = m.load_state_dict(state, strict=False).missing_keys
         if [k for k in lost if k != "masked_spec_embed"]:
             raise RuntimeError(f"HuBERT file does not match: {lost[:3]}")
         m = m.eval().requires_grad_(False)
@@ -158,7 +191,6 @@ class Pitch:
     """RMVPE pitch tracker from the bundled `pitch.safetensors` checkpoint."""
 
     def __init__(self, device, half, file):
-        from librosa.filters import mel
         from safetensors.torch import load_file
         m = E2E(4, 1, (2, 2))
         m.load_state_dict(load_file(str(file)))
@@ -168,10 +200,9 @@ class Pitch:
         self.stream = torch.cuda.Stream(device) if device.type == "cuda" else None
         self.graphs = None
         self.window = torch.hann_window(1024, device=device)
-        self.bank = torch.from_numpy(
-            mel(sr=16000, n_fft=1024, n_mels=128, fmin=30, fmax=8000, htk=True)
-        ).float().to(device)
+        self.bank = torch.from_numpy(_mel_bank()).float().to(device)
         self.cents = np.pad(20 * np.arange(360) + 1997.3794084376191, (4, 4))
+        self.cents_t = torch.from_numpy(self.cents.astype(np.float64)).to(device)
 
     def _mel(self, x):
         s = torch.stft(
@@ -197,22 +228,24 @@ class Pitch:
 
         def finish():
             with torch.cuda.stream(self.stream):
-                return self._hz(y.cpu().numpy())
+                hz = self._hz_torch(y)
+            torch.cuda.current_stream().wait_stream(self.stream)
+            return hz
         return finish
 
     def __call__(self, x, graphs):
         """x: 16 kHz samples. Returns Hz per 10 ms, 0 where there is no pitch."""
         with torch.no_grad():
-            return self._hz(
-                graphs.run(self.m, "pitch", self._net, x.float()[None]).cpu().numpy()
-            )
+            return self._hz_torch(graphs.run(self.m, "pitch", self._net, x.float()[None]))
 
-    def _hz(self, y, threshold=.03):
-        n = len(y)
+    def _hz_torch(self, y, threshold=.03):
         c = y.argmax(1)
-        near = np.pad(y, ((0, 0), (4, 4)))[np.arange(n)[:, None], c[:, None] + np.arange(9)]
-        cents = (near * self.cents[c[:, None] + np.arange(9)]).sum(1) / np.maximum(near.sum(1), 1e-9)
-        return np.where(y.max(1) > threshold, 10 * 2 ** (cents / 1200), 0)
+        idx = c[:, None] + torch.arange(9, device=y.device)
+        near = F.pad(y, (4, 4)).gather(1, idx).double()
+        cents = (near * self.cents_t[idx]).sum(1) / near.sum(1).clamp_min(1e-9)
+        return torch.where(
+            y.max(1).values > threshold, 10.0 * torch.exp2(cents / 1200.0), torch.zeros_like(cents)
+        )
 
 
 def join_norms(m):
@@ -225,6 +258,26 @@ def join_norms(m):
                     q[i] = fuse_conv_bn_eval(q[i], q[i + 1], isinstance(q[i], torch.nn.ConvTranspose2d))
                     q[i + 1] = torch.nn.Identity()
     return m
+
+
+def _mel_bank():
+    """librosa.filters.mel(sr=16000, n_fft=1024, n_mels=128, fmin=30, fmax=8000, htk=True)
+    in 30 lines of numpy, so start-up does not import and run librosa for a constant matrix."""
+    sr, n_fft, n_mels, fmin, fmax = 16000.0, 1024, 128, 30.0, 8000.0
+    fftfreqs = np.fft.rfftfreq(n=n_fft, d=1.0 / sr)
+    min_mel = 2595.0 * np.log10(1.0 + fmin / 700.0)
+    max_mel = 2595.0 * np.log10(1.0 + fmax / 700.0)
+    mel_f = 700.0 * (10.0 ** (np.linspace(min_mel, max_mel, n_mels + 2) / 2595.0) - 1.0)
+    fdiff = np.diff(mel_f)
+    ramps = np.subtract.outer(mel_f, fftfreqs)
+    weights = np.zeros((n_mels, 1 + n_fft // 2), dtype=np.float32)
+    for i in range(n_mels):
+        lower = -ramps[i] / fdiff[i]
+        upper = ramps[i + 2] / fdiff[i + 1]
+        weights[i] = np.maximum(0, np.minimum(lower, upper))
+    enorm = 2.0 / (mel_f[2:n_mels + 2] - mel_f[:n_mels])
+    weights *= enorm[:, np.newaxis]
+    return weights
 
 
 class _Resample:
@@ -277,11 +330,13 @@ class Shared:
         else:
             _log(f"voice conversion: PyTorch fallback on CPU ({'cuda unavailable' if requested != 'cpu' else 'VOX_DEVICE=cpu'}), "
                  f"{'float16' if self.half else 'float32'}.")
-        self.hubert = Hubert(self.device, self.half, ears)
-        _log(f"loaded ears model in {time.perf_counter() - started:.1f}s.")
-        t = time.perf_counter()
-        self.pitch = Pitch(self.device, self.half, pitch)
-        _log(f"loaded pitch model in {time.perf_counter() - t:.1f}s.")
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(2, "load") as pool:
+            fh = pool.submit(Hubert, self.device, self.half, ears)
+            fp = pool.submit(Pitch, self.device, self.half, pitch)
+            self.hubert = fh.result()
+            self.pitch = fp.result()
+        _log(f"loaded ears and pitch models in {time.perf_counter() - started:.1f}s.")
         self.down = _Resample(self.device)
 
 
@@ -289,9 +344,18 @@ def load_generator(file, device, half):
     from safetensors.torch import load_file
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message=".*weight_norm.*", category=FutureWarning)
-        g = Synthesizer(**SYNTH, is_half=False)
-    del g.enc_q
-    g.load_state_dict({k: v.float() for k, v in load_file(str(file)).items()})
+        state = {k: v.float() for k, v in load_file(str(file)).items()}
+        try:
+            with torch.device("meta"):
+                g = Synthesizer(**SYNTH, is_half=False)
+            del g.enc_q
+            g.load_state_dict(state, assign=True)
+            if any(p.is_meta for p in g.parameters()) or any(b.is_meta for b in g.buffers()):
+                raise RuntimeError("meta tensors left after loading")
+        except Exception:
+            g = Synthesizer(**SYNTH, is_half=False)
+            del g.enc_q
+            g.load_state_dict(state)
     g.eval().requires_grad_(False).remove_weight_norm()
     return (g.half() if half else g).to(device)
 
@@ -324,6 +388,14 @@ class Engine:
         self.energy = torch.ones(1, 1, self.fade, device=dev)
         self.warm = min(12, self.head)  # frames the generator speaks first and that are thrown away
         self.count = torch.tensor([self.total], device=dev)
+        self.sid = torch.zeros(1, dtype=torch.long, device=dev)
+        self.pin = self.pin_np = None
+        if dev.type == "cuda":
+            try:
+                self.pin = torch.empty(self.block + 6 * HOP, dtype=torch.float32, pin_memory=True)
+                self.pin_np = self.pin.numpy()
+            except Exception:
+                self.pin = self.pin_np = None
         self.pitch_len = 5120 * ((t.block * 160 + 799) // 5120 + 1) - 160
         self.short = t.block < 20
         if t.block not in voice.hiss:
@@ -346,17 +418,20 @@ class Engine:
             a = (max(0, self.head - self.warm - 24) if self.t.seamless else self.head) // 2
             if self.v.rate:
                 f[0, a:] = self.v.rate * self.v.index.blend(f[0, a:], s.graphs).to(f.dtype) + (1 - self.v.rate) * f[0, a:]
-            f0 = torch.from_numpy(fill(pitch()) * 2 ** (key / 12)).float().to(s.device)
+            f0 = fill_torch(pitch() * (2 ** (key / 12))).float()
             if st.lively is not None:
                 f0 = st.lively.process(f0, self.t.block)
             st.f0 = torch.roll(st.f0, -self.t.block)
             st.f0[4 - len(f0):] = f0[3:-1]
+            st.coarse = torch.roll(st.coarse, -self.t.block)
+            st.coarse[4 - len(f0):] = coarse(f0[3:-1])
             n = self.total
             f = F.interpolate(f.transpose(1, 2), scale_factor=2).transpose(1, 2)[:, :n]
             p = st.f0[None, -n:]
+            cp = st.coarse[None, -n:]
             if self.t.seamless:
                 return self._go_on(st, f, p)
-            args = (f, torch.tensor([n], device=s.device), coarse(p), p, torch.zeros(1, dtype=torch.long, device=s.device))
+            args = (f, self.count, cp, p, self.sid)
             return s.graphs.run(g, ("speak", self.head, self.length), lambda *q: g.infer(*q, self.head, self.length, self.length)[0], *args)[0, 0].float()
 
     def _go_on(self, st, f, p):
@@ -366,7 +441,7 @@ class Engine:
             q.copy_(torch.roll(q, -step, -1))
             q[..., -step:].normal_()
         spoken = p[:, k:]
-        args = (f, self.count, coarse(p), spoken, st.dice, st.phase, st.hiss)
+        args = (f, self.count, st.coarse[None, -self.total:], spoken, st.dice, st.phase, st.hiss)
         out = s.graphs.run(g, ("go on", k, self.total), lambda *q: g.go_on(*q, k), *args)[0, 0].float()
         st.phase = (st.phase + (spoken[:, :B].double() * HOP / SR).sum()) % 1
         return out[self.warm * HOP:]
@@ -382,10 +457,20 @@ class Engine:
         with s.lock:
             new = B
             st.wave = torch.roll(st.wave, -B)
-            st.wave[-B:] = torch.from_numpy(np.ascontiguousarray(y)).to(s.device)
+            if self.pin is not None:
+                self.pin_np[:B] = y
+                st.wave[-B:].copy_(self.pin[:B], non_blocking=True)
+            else:
+                st.wave[-B:] = torch.from_numpy(np.ascontiguousarray(y)).to(s.device)
             if quiet and quiet.redo is not None:  # a word began: restore its lead-in
                 new += len(quiet.redo)
-                st.wave[-new:-B] = torch.from_numpy(quiet.redo).to(s.device)
+                if self.pin is not None:
+                    s0 = B
+                    s1 = s0 + len(quiet.redo)
+                    self.pin_np[s0:s1] = quiet.redo
+                    st.wave[-new:-B].copy_(self.pin[s0:s1], non_blocking=True)
+                else:
+                    st.wave[-new:-B] = torch.from_numpy(quiet.redo).to(s.device)
             st.low = torch.roll(st.low, -B // 3)
             st.low[-(new // 3 + 160):] = s.down(st.wave[-new - 2 * HOP:])[160:]
             out = self._speak(st, st.key)
@@ -435,6 +520,7 @@ class Stream:
         self.low = torch.zeros(e.total * 160, device=dev)
         self.tail = torch.zeros(e.fade, device=dev)
         self.f0 = torch.zeros(1024, device=dev)
+        self.coarse = torch.ones(1024, dtype=torch.long, device=dev)
         if e.t.seamless:
             frames = e.total - e.head + e.warm
             self.dice = torch.randn(1, e.v.g.inter_channels, min(e.total, frames + 24), device=dev)

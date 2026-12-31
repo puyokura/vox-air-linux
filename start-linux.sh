@@ -53,6 +53,8 @@ if [ ! -f "$APP" ]; then
   exit 1
 fi
 
+export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
+
 if [ -n "$PORT" ]; then
   exec "$PY" "$APP" "$PORT"
 else

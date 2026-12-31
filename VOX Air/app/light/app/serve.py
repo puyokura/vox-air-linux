@@ -141,6 +141,20 @@ class Talk:
     def named(self): self.en and self.en.call([[q["written"], q["reading"], q["english"]] for q in library.names()])
 talk = Talk(); maker = Maker(lambda: talk.busy, card)
 
+def preload():
+    """Prepare the most recent voice in the background, so the first start is quick."""
+    if os.environ.get("VOX_PRELOAD", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:
+        voices = library.all()
+        if not voices:
+            return
+        t = time.perf_counter()
+        talk.engine(str(voices[0]["id"]), "fast")
+        print(f"[VOX Air] prepared voice {voices[0].get('name', '')} in {time.perf_counter() - t:.1f}s", flush=True)
+    except Exception as e:
+        print(f"[VOX Air] preload skipped: {type(e).__name__}: {e}", flush=True)
+
 async def ws(w):
     """Text frames carry commands, binary frames 48 kHz mono 16-bit audio in both directions. In English mode the microphone never reaches the output."""
     await w.accept()
@@ -304,6 +318,8 @@ import contextlib
 @contextlib.asynccontextmanager
 async def life(app):
     talk.loop = asyncio.get_running_loop(); talk.f9 = vrchat.keys(talk.key); threading.Thread(target=talk.watch, daemon=True).start(); b = asyncio.create_task(talk.beat())
+    if LINUX:
+        threading.Thread(target=preload, name="preload", daemon=True).start()
     virtual = None
     if LINUX and not os.environ.get("VOX_VIRTUAL_MIC_MANAGED"):
         try:
