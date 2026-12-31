@@ -47,7 +47,7 @@ if ! need_setup; then
   "$ROOT/setup-linux.sh"
 fi
 
-APP="$ROOT/VOX Air/app/light/app/start.py"
+APP="$ROOT/src/app/start.py"
 if [ ! -f "$APP" ]; then
   echo "VOX Air のファイルが見つかりません: $APP" >&2
   exit 1

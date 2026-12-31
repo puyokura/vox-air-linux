@@ -20,9 +20,8 @@ __pycache__/
 .ruff_cache/
 .env*
 
-# VOX Air 0.2 Linux port: Windows runtime, DLLs and large models are not published
-/voxair-maker/
-/VOX Air/app/python/
-/VOX Air/app/light/lib/
-/VOX Air/app/light/app/models/
-/VOX Air/app/light/app/voices/
+# VOX Air 0.2 Linux port runtime data (models and voices are not published)
+/src/app/models
+/src/app/voices
+/maker/
+/maker-data/

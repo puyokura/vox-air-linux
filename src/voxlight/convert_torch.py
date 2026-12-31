@@ -3,8 +3,8 @@ Windows native libraries.
 
 The method and the RVC network code come from VOX Air's MIT-licensed implementation
 (https://github.com/heynegix/vox-air), with the networks kept under the RVC MIT license (see
-VOX Air/licenses/RVC-MIT.txt). This file is self-contained inside VOX Air: it reads the bundled
-`app/models/ears.safetensors`, `app/models/pitch.safetensors` and each voice's `model.safetensors`
+THIRD_PARTY.md and `voxlight/torch_nets/LICENSE.RVC`). This file is self-contained inside `src/`:
+it reads `app/models/ears.safetensors`, `app/models/pitch.safetensors` and each voice's `model.safetensors`
 and `index.npy`, and requires no sibling tool directory.
 """
 import json
